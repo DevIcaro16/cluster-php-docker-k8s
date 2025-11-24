@@ -1,0 +1,40 @@
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: nginx-docker-k8s-service-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: nginx-docker-k8s-service
+  minReplicas: 5
+  maxReplicas: 30
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0 # escala IMEDIATAMENTE
+      policies:
+        - type: Pods
+          value: 15 # adiciona 15 pods de uma vez (vai direto ao máximo)
+          periodSeconds: 10 # a cada 10 segundos
+      selectPolicy: Max # usa a política mais agressiva
+    scaleDown:
+      stabilizationWindowSeconds: 120 # espera 120s antes de diminuir (cooldown longo)
+      policies:
+        - type: Pods
+          value: 1 # remove 1 pod por vez (conservador na descida)
+          periodSeconds: 60
+      selectPolicy: Min # usa a política mais conservadora
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 40 # escala com 40% de CPU
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 50 # escala com 50% de memória

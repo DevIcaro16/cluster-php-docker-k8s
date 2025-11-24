@@ -1,0 +1,41 @@
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: php-docker-k8s-service-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: php-docker-k8s-service
+  minReplicas: 10
+  maxReplicas: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0 # escala imediatamente
+      policies:
+        - type: Pods
+          value: 20 # adiciona 20 pods de uma vez
+          periodSeconds: 10
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 180 # espera 3min antes de diminuir
+      policies:
+        - type: Pods
+          value: 2 # remove 2 por vez
+          periodSeconds: 60
+      selectPolicy: Min
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50 # escala quando CPU > 50%
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70 # escala quando memória > 70%
+
